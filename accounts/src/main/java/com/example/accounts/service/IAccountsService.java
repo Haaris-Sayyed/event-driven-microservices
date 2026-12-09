@@ -1,14 +1,16 @@
 package com.example.accounts.service;
 
+import com.example.accounts.command.event.AccountUpdatedEvent;
 import com.example.accounts.dto.AccountsDto;
+import com.example.accounts.entity.Accounts;
 
 public interface IAccountsService {
 
     /**
      *
-     * @param mobileNumber - Input Mobile Number
+     * @param account - Accounts Object
      */
-    void createAccount(String mobileNumber);
+    void createAccount(Accounts account);
 
     /**
      *
@@ -19,10 +21,10 @@ public interface IAccountsService {
 
     /**
      *
-     * @param accountsDto - AccountsDto Object
+     * @param event - AccountUpdatedEvent Object
      * @return boolean indicating if the update of Account details is successful or not
      */
-    boolean updateAccount(AccountsDto accountsDto);
+    boolean updateAccount(AccountUpdatedEvent event);
 
     /**
      *
@@ -30,6 +32,4 @@ public interface IAccountsService {
      * @return boolean indicating if the delete of Account details is successful or not
      */
     boolean deleteAccount(Long accountNumber);
-
-
 }

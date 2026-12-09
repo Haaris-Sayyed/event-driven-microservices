@@ -1,5 +1,6 @@
 package com.example.accounts.mapper;
 
+import com.example.accounts.command.event.AccountUpdatedEvent;
 import com.example.accounts.dto.AccountsDto;
 import com.example.accounts.entity.Accounts;
 
@@ -18,6 +19,12 @@ public class AccountsMapper {
         accounts.setAccountType(accountsDto.getAccountType());
         accounts.setBranchAddress(accountsDto.getBranchAddress());
         return accounts;
+    }
+
+    public static Accounts mapEventToAccount(AccountUpdatedEvent event, Accounts account) {
+        account.setAccountType(event.getAccountType());
+        account.setBranchAddress(event.getBranchAddress());
+        return account;
     }
 
 }
