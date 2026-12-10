@@ -1,14 +1,16 @@
 package com.example.cards.service;
 
+import com.example.cards.command.event.CardUpdatedEvent;
 import com.example.cards.dto.CardsDto;
+import com.example.cards.entity.Cards;
 
 public interface ICardsService {
 
     /**
      *
-     * @param mobileNumber - Mobile Number of the Customer
+     * @param card - Cards Object
      */
-    void createCard(String mobileNumber);
+    void createCard(Cards card);
 
     /**
      *
@@ -19,10 +21,10 @@ public interface ICardsService {
 
     /**
      *
-     * @param cardsDto - CardsDto Object
+     * @param event - CardUpdatedEvent Object
      * @return boolean indicating if the update of card details is successful or not
      */
-    boolean updateCard(CardsDto cardsDto);
+    boolean updateCard(CardUpdatedEvent event);
 
     /**
      *
