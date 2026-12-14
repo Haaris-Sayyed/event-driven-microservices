@@ -9,7 +9,9 @@ import com.example.accounts.exception.ResourceNotFoundException;
 import com.example.accounts.mapper.AccountsMapper;
 import com.example.accounts.repository.AccountsRepository;
 import com.example.accounts.service.IAccountsService;
+import com.example.common.event.AccountDataChangedEvent;
 import lombok.AllArgsConstructor;
+import org.axonframework.eventhandling.gateway.EventGateway;
 import org.springframework.stereotype.Service;
 
 import java.util.Optional;
@@ -19,6 +21,7 @@ import java.util.Optional;
 public class AccountsServiceImpl  implements IAccountsService {
 
     private AccountsRepository accountsRepository;
+    private EventGateway eventGateway;
 
     /**
      * @param account - Accounts
@@ -71,6 +74,10 @@ public class AccountsServiceImpl  implements IAccountsService {
         );
         account.setActiveSw(AccountsConstants.IN_ACTIVE_SW);
         accountsRepository.save(account);
+        AccountDataChangedEvent accountDataChangedEvent = new AccountDataChangedEvent();
+        accountDataChangedEvent.setMobileNumber(account.getMobileNumber());
+        accountDataChangedEvent.setAccountNumber(0L);
+        eventGateway.publish(accountDataChangedEvent);
         return true;
     }
 

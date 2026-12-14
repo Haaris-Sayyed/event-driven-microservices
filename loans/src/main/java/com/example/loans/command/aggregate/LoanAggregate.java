@@ -1,5 +1,6 @@
 package com.example.loans.command.aggregate;
 
+import com.example.common.event.LoanDataChangedEvent;
 import com.example.loans.command.CreateLoanCommand;
 import com.example.loans.command.DeleteLoanCommand;
 import com.example.loans.command.UpdateLoanCommand;
@@ -37,7 +38,10 @@ public class LoanAggregate {
     public LoanAggregate(CreateLoanCommand createCommand) {
         LoanCreatedEvent loanCreatedEvent = new LoanCreatedEvent();
         BeanUtils.copyProperties(createCommand, loanCreatedEvent);
-        AggregateLifecycle.apply(loanCreatedEvent);
+        LoanDataChangedEvent loanDataChangedEvent = new LoanDataChangedEvent();
+        BeanUtils.copyProperties(createCommand, loanDataChangedEvent);
+        AggregateLifecycle.apply(loanCreatedEvent)
+                .andThen(() -> AggregateLifecycle.apply(loanDataChangedEvent));
     }
 
     @EventSourcingHandler
@@ -56,7 +60,10 @@ public class LoanAggregate {
     public void handle(UpdateLoanCommand updateCommand) {
         LoanUpdatedEvent loanUpdatedEvent = new LoanUpdatedEvent();
         BeanUtils.copyProperties(updateCommand, loanUpdatedEvent);
+        LoanDataChangedEvent loanDataChangedEvent = new LoanDataChangedEvent();
+        BeanUtils.copyProperties(updateCommand, loanDataChangedEvent);
         AggregateLifecycle.apply(loanUpdatedEvent);
+        AggregateLifecycle.apply(loanDataChangedEvent);
     }
 
     @EventSourcingHandler

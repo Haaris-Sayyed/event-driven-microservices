@@ -6,6 +6,7 @@ import com.example.cards.command.UpdateCardCommand;
 import com.example.cards.command.event.CardCreatedEvent;
 import com.example.cards.command.event.CardDeletedEvent;
 import com.example.cards.command.event.CardUpdatedEvent;
+import com.example.common.event.CardDataChangedEvent;
 import org.axonframework.commandhandling.CommandHandler;
 import org.axonframework.eventsourcing.EventSourcingHandler;
 import org.axonframework.modelling.command.AggregateIdentifier;
@@ -32,7 +33,10 @@ public class CardAggregate {
     public CardAggregate(CreateCardCommand createCommand) {
         CardCreatedEvent cardCreatedEvent = new CardCreatedEvent();
         BeanUtils.copyProperties(createCommand, cardCreatedEvent);
-        AggregateLifecycle.apply(cardCreatedEvent);
+        CardDataChangedEvent cardDataChangedEvent = new CardDataChangedEvent();
+        BeanUtils.copyProperties(createCommand, cardDataChangedEvent);
+        AggregateLifecycle.apply(cardCreatedEvent)
+                .andThen(() -> AggregateLifecycle.apply(cardDataChangedEvent));
     }
 
     @EventSourcingHandler
@@ -50,7 +54,10 @@ public class CardAggregate {
     public void handle(UpdateCardCommand updateCommand) {
         CardUpdatedEvent cardUpdatedEvent = new CardUpdatedEvent();
         BeanUtils.copyProperties(updateCommand, cardUpdatedEvent);
+        CardDataChangedEvent cardDataChangedEvent = new CardDataChangedEvent();
+        BeanUtils.copyProperties(updateCommand, cardDataChangedEvent);
         AggregateLifecycle.apply(cardUpdatedEvent);
+        AggregateLifecycle.apply(cardDataChangedEvent);
     }
 
     @EventSourcingHandler

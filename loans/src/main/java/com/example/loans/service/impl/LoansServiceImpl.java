@@ -1,5 +1,6 @@
 package com.example.loans.service.impl;
 
+import com.example.common.event.LoanDataChangedEvent;
 import com.example.loans.command.event.LoanUpdatedEvent;
 import com.example.loans.constants.LoansConstants;
 import com.example.loans.dto.LoansDto;
@@ -10,6 +11,7 @@ import com.example.loans.mapper.LoansMapper;
 import com.example.loans.repository.LoansRepository;
 import com.example.loans.service.ILoansService;
 import lombok.AllArgsConstructor;
+import org.axonframework.eventhandling.gateway.EventGateway;
 import org.springframework.stereotype.Service;
 
 import java.util.Optional;
@@ -20,6 +22,7 @@ import java.util.Random;
 public class LoansServiceImpl implements ILoansService {
 
     private LoansRepository loansRepository;
+    private EventGateway eventGateway;
 
     /**
      * @param loan - Loans object
@@ -72,6 +75,10 @@ public class LoansServiceImpl implements ILoansService {
         );
         loan.setActiveSw(LoansConstants.IN_ACTIVE_SW);
         loansRepository.save(loan);
+        LoanDataChangedEvent loanDataChangedEvent = new LoanDataChangedEvent();
+        loanDataChangedEvent.setMobileNumber(loan.getMobileNumber());
+        loanDataChangedEvent.setLoanNumber(0L);
+        eventGateway.publish(loanDataChangedEvent);
         return true;
     }
 }

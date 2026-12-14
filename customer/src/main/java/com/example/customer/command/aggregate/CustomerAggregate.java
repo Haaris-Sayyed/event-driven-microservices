@@ -1,5 +1,6 @@
 package com.example.customer.command.aggregate;
 
+import com.example.common.event.CustomerDataChangedEvent;
 import com.example.customer.command.CreateCustomerCommand;
 import com.example.customer.command.DeleteCustomerCommand;
 import com.example.customer.command.UpdateCustomerCommand;
@@ -33,16 +34,13 @@ public class CustomerAggregate {
 
     @CommandHandler
     public CustomerAggregate(CreateCustomerCommand createCustomerCommand, CustomerRepository customerRepository) {
-//        Optional<Customer> optionalCustomer =
-//                customerRepository.findByMobileNumberAndActiveSw(createCustomerCommand.getMobileNumber(), true);
-//
-//        if(optionalCustomer.isPresent()){
-//            throw new CustomerAlreadyExistsException("Customer already registered with given mobileNumber"
-//                    + createCustomerCommand.getMobileNumber());
-//        }
         CustomerCreatedEvent customerCreatedEvent = new CustomerCreatedEvent();
         BeanUtils.copyProperties(createCustomerCommand, customerCreatedEvent);
-        AggregateLifecycle.apply(customerCreatedEvent);
+        CustomerDataChangedEvent customerDataChangedEvent = new CustomerDataChangedEvent();
+        BeanUtils.copyProperties(createCustomerCommand, customerDataChangedEvent);
+        AggregateLifecycle.apply(customerCreatedEvent).andThen(
+                () -> AggregateLifecycle.apply(customerDataChangedEvent)
+        );
     }
 
     @EventSourcingHandler
@@ -56,17 +54,12 @@ public class CustomerAggregate {
 
     @CommandHandler
     public void handle(UpdateCustomerCommand updateCustomerCommand, EventStore eventStore){
-        /**
-         *    List<?> commands = eventStore.readEvents(updateCustomerCommand.getCustomerId()).asStream()
-         *                 .toList();
-         *    if(commands.isEmpty()){
-         *       throw new ResourceNotFoundException("Customer", "customerId", updateCustomerCommand.getCustomerId());
-         *    }
-         */
-
         CustomerUpdatedEvent customerUpdatedEvent = new CustomerUpdatedEvent();
         BeanUtils.copyProperties(updateCustomerCommand, customerUpdatedEvent);
-        AggregateLifecycle.apply(customerUpdatedEvent);
+        CustomerDataChangedEvent customerDataChangedEvent = new CustomerDataChangedEvent();
+        BeanUtils.copyProperties(updateCustomerCommand, customerDataChangedEvent);
+        AggregateLifecycle.apply(updateCustomerCommand);
+        AggregateLifecycle.apply(customerDataChangedEvent);
     }
 
     @EventSourcingHandler

@@ -1,5 +1,6 @@
 package com.example.customer.service.impl;
 
+import com.example.common.event.CustomerDataChangedEvent;
 import com.example.customer.command.event.CustomerUpdatedEvent;
 import com.example.customer.constants.CustomerConstants;
 import com.example.customer.dto.CustomerDto;
@@ -10,6 +11,7 @@ import com.example.customer.mapper.CustomerMapper;
 import com.example.customer.repository.CustomerRepository;
 import com.example.customer.service.ICustomerService;
 import lombok.AllArgsConstructor;
+import org.axonframework.eventhandling.gateway.EventGateway;
 import org.springframework.stereotype.Service;
 
 import java.util.Optional;
@@ -19,6 +21,7 @@ import java.util.Optional;
 public class CustomerServiceImpl implements ICustomerService {
 
     private CustomerRepository customerRepository;
+    private EventGateway eventGateway;
 
     @Override
     public void createCustomer(Customer customerEntity) {
@@ -57,6 +60,10 @@ public class CustomerServiceImpl implements ICustomerService {
         );
         customer.setActiveSw(CustomerConstants.IN_ACTIVE_SW);
         customerRepository.save(customer);
+        CustomerDataChangedEvent customerDataChangedEvent = new CustomerDataChangedEvent();
+        customerDataChangedEvent.setMobileNumber(customer.getMobileNumber());
+        customerDataChangedEvent.setActiveSw(CustomerConstants.IN_ACTIVE_SW);
+        eventGateway.publish(customerDataChangedEvent);
         return true;
     }
 
