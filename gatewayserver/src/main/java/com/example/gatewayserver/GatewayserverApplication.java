@@ -37,7 +37,13 @@ public class GatewayserverApplication {
                         .path("/mybank/cards/**")
                         .filters(f -> f.rewritePath("/mybank/cards/(?<segment>.*)", "/${segment}")
                                 .addResponseHeader("X-Response-Time", LocalDateTime.now().toString()))
-                        .uri("lb://CARDS")).build();
+                        .uri("lb://CARDS"))
+                .route(p -> p
+                        .path("/mybank/profile/**")
+                        .filters(f -> f.rewritePath("/mybank/profile/(?<segment>.*)", "/${segment}")
+                                .addResponseHeader("X-Response-Time", LocalDateTime.now().toString()))
+                        .uri("lb://PROFILE"))
+                .build();
 
 
     }
