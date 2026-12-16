@@ -8,17 +8,24 @@ import com.example.accounts.exception.ResourceNotFoundException;
 import com.example.accounts.mapper.AccountsMapper;
 import com.example.accounts.repository.AccountsRepository;
 import com.example.accounts.service.IAccountsService;
+import com.example.common.dto.MobileNumberUpdateDto;
+import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.cloud.stream.function.StreamBridge;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.interceptor.TransactionAspectSupport;
 
 import java.util.Optional;
 import java.util.Random;
 
 @Service
 @AllArgsConstructor
+@Slf4j
 public class AccountsServiceImpl  implements IAccountsService {
 
-    private AccountsRepository accountsRepository;
+    private final AccountsRepository accountsRepository;
+    private final StreamBridge streamBridge;
 
     /**
      * @param mobileNumber - String
@@ -89,5 +96,49 @@ public class AccountsServiceImpl  implements IAccountsService {
         return true;
     }
 
+    @Override
+    @Transactional
+    public boolean updateMobileNumber(MobileNumberUpdateDto mobileNumberUpdateDto) {
+        boolean result = false;
+        try {
+            String currentMobileNumber = mobileNumberUpdateDto.getCurrentMobileNumber();
+            Accounts accounts = accountsRepository.findByMobileNumberAndActiveSw(currentMobileNumber, true).orElseThrow(
+                    () -> new ResourceNotFoundException("Account", "mobileNumber", currentMobileNumber)
+            );
+            accounts.setMobileNumber(mobileNumberUpdateDto.getNewMobileNumber());
+            accountsRepository.save(accounts);
+            updateCardMobileNumber(mobileNumberUpdateDto);
+            result = true;
+        } catch (Exception exception){
+            log.error("Error occurred during updating mobile number", exception);
+            TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+            rollbackCustomerMobileNumber(mobileNumberUpdateDto);
+        }
+        return result;
+    }
 
+    private void updateCardMobileNumber(MobileNumberUpdateDto mobileNumberUpdateDto){
+        log.info("Sending updateCardMobileNumber request for the details: {}", mobileNumberUpdateDto);
+        boolean result = streamBridge.send("updateCardMobileNumber-out-0",mobileNumberUpdateDto);
+        log.info("Is the updateCardMobileNumber request successfully triggered? : {}", result);
+    }
+
+
+    private void rollbackCustomerMobileNumber(MobileNumberUpdateDto mobileNumberUpdateDto){
+        log.info("Sending rollbackCustomerMobileNumber request for the details: {}", mobileNumberUpdateDto);
+        boolean result = streamBridge.send("rollbackCustomerMobileNumber-out-0",mobileNumberUpdateDto);
+        log.info("Is the rollbackCustomerMobileNumber request successfully triggered? : {}", result);
+    }
+
+    @Override
+    public boolean rollbackMobileNumber(MobileNumberUpdateDto mobileNumberUpdateDto) {
+        String newMobileNumber = mobileNumberUpdateDto.getNewMobileNumber();
+        Accounts accounts = accountsRepository.findByMobileNumberAndActiveSw(newMobileNumber, true).orElseThrow(
+                () -> new ResourceNotFoundException("Account", "mobileNumber", newMobileNumber)
+        );
+        accounts.setMobileNumber(mobileNumberUpdateDto.getCurrentMobileNumber());
+        accountsRepository.save(accounts);
+        rollbackCustomerMobileNumber(mobileNumberUpdateDto);
+        return true;
+    }
 }

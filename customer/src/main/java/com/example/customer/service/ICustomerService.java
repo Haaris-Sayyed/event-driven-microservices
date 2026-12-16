@@ -1,5 +1,6 @@
 package com.example.customer.service;
 
+import com.example.common.dto.MobileNumberUpdateDto;
 import com.example.customer.dto.CustomerDto;
 
 public interface ICustomerService {
@@ -26,4 +27,16 @@ public interface ICustomerService {
      * @return boolean indicating if the delete of Customer details is successful or not
      */
     boolean deleteCustomer(String customerId);
+
+    /**
+     * @param mobileNumberUpdateDto - MobileNumberUpdateDto object
+     * @return boolean indicating if the update of mobile number is successful or not
+     */
+    boolean updateMobileNumber(MobileNumberUpdateDto mobileNumberUpdateDto);
+
+    /**
+     * @param mobileNumberUpdateDto - MobileNumberUpdateDto object
+     * @return boolean indicating if the update of mobile number is successful or not
+     */
+    boolean rollbackMobileNumber(MobileNumberUpdateDto mobileNumberUpdateDto);
 }

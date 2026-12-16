@@ -1,5 +1,6 @@
 package com.example.loans.service;
 
+import com.example.common.dto.MobileNumberUpdateDto;
 import com.example.loans.dto.LoansDto;
 
 public interface ILoansService {
@@ -30,5 +31,11 @@ public interface ILoansService {
      * @return boolean indicating if the delete of loan details is successful or not
      */
     boolean deleteLoan(Long loanNumber);
+
+    /**
+     * @param mobileNumberUpdateDto - MobileNumberUpdateDto object
+     * @return boolean indicating if the update of mobile number is successful or not
+     */
+    boolean updateMobileNumber(MobileNumberUpdateDto mobileNumberUpdateDto);
 
 }

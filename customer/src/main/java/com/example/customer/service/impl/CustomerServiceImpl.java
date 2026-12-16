@@ -1,5 +1,6 @@
 package com.example.customer.service.impl;
 
+import com.example.common.dto.MobileNumberUpdateDto;
 import com.example.customer.constants.CustomerConstants;
 import com.example.customer.dto.CustomerDto;
 import com.example.customer.entity.Customer;
@@ -8,16 +9,21 @@ import com.example.customer.exception.ResourceNotFoundException;
 import com.example.customer.mapper.CustomerMapper;
 import com.example.customer.repository.CustomerRepository;
 import com.example.customer.service.ICustomerService;
+import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.cloud.stream.function.StreamBridge;
 import org.springframework.stereotype.Service;
 
 import java.util.Optional;
 
 @Service
 @AllArgsConstructor
+@Slf4j
 public class CustomerServiceImpl implements ICustomerService {
 
-    private CustomerRepository customerRepository;
+    private final CustomerRepository customerRepository;
+    private final StreamBridge streamBridge;
 
     @Override
     public void createCustomer(CustomerDto customerDto) {
@@ -60,4 +66,33 @@ public class CustomerServiceImpl implements ICustomerService {
         return true;
     }
 
+    @Override
+    @Transactional
+    public boolean updateMobileNumber(MobileNumberUpdateDto mobileNumberUpdateDto) {
+        String currentMobileNumber = mobileNumberUpdateDto.getCurrentMobileNumber();
+        Customer customer = customerRepository.findByMobileNumberAndActiveSw(currentMobileNumber, true).orElseThrow(
+                () -> new ResourceNotFoundException("Customer", "mobileNumber", currentMobileNumber)
+        );
+        customer.setMobileNumber(mobileNumberUpdateDto.getNewMobileNumber());
+        customerRepository.save(customer);
+        updateAccountMobileNumber(mobileNumberUpdateDto);
+        return true;
+    }
+
+    private void updateAccountMobileNumber(MobileNumberUpdateDto mobileNumberUpdateDto){
+        log.info("Sending updateAccountMobileNumber request for the details: {}", mobileNumberUpdateDto);
+        boolean result = streamBridge.send("updateAccountMobileNumber-out-0",mobileNumberUpdateDto);
+        log.info("Is the updateAccountMobileNumber request successfully triggered? : {}", result);
+    }
+
+    @Override
+    public boolean rollbackMobileNumber(MobileNumberUpdateDto mobileNumberUpdateDto) {
+        String newMobileNumber = mobileNumberUpdateDto.getNewMobileNumber();
+        Customer customer = customerRepository.findByMobileNumberAndActiveSw(newMobileNumber, true).orElseThrow(
+                () -> new ResourceNotFoundException("Customer", "mobileNumber", newMobileNumber)
+        );
+        customer.setMobileNumber(mobileNumberUpdateDto.getCurrentMobileNumber());
+        customerRepository.save(customer);
+        return true;
+    }
 }

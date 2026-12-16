@@ -1,6 +1,7 @@
 package com.example.accounts.service;
 
 import com.example.accounts.dto.AccountsDto;
+import com.example.common.dto.MobileNumberUpdateDto;
 
 public interface IAccountsService {
 
@@ -31,5 +32,17 @@ public interface IAccountsService {
      */
     boolean deleteAccount(Long accountNumber);
 
+    /**
+     *
+     * @param mobileNumberUpdateDto - MobileNumberUpdateDto Object
+     * @return boolean indicating if the update of mobile number is successful or not
+     */
+    boolean updateMobileNumber(MobileNumberUpdateDto mobileNumberUpdateDto);
 
+    /**
+     *
+     * @param mobileNumberUpdateDto - MobileNumberUpdateDto Object
+     * @return boolean indicating if the update of mobile number is successful or not
+     */
+    boolean rollbackMobileNumber(MobileNumberUpdateDto mobileNumberUpdateDto);
 }

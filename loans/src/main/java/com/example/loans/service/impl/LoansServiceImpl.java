@@ -1,5 +1,6 @@
 package com.example.loans.service.impl;
 
+import com.example.common.dto.MobileNumberUpdateDto;
 import com.example.loans.constants.LoansConstants;
 import com.example.loans.dto.LoansDto;
 import com.example.loans.entity.Loans;
@@ -8,17 +9,23 @@ import com.example.loans.exception.ResourceNotFoundException;
 import com.example.loans.mapper.LoansMapper;
 import com.example.loans.repository.LoansRepository;
 import com.example.loans.service.ILoansService;
+import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.cloud.stream.function.StreamBridge;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.interceptor.TransactionAspectSupport;
 
 import java.util.Optional;
 import java.util.Random;
 
 @Service
 @AllArgsConstructor
+@Slf4j
 public class LoansServiceImpl implements ILoansService {
 
-    private LoansRepository loansRepository;
+    private final LoansRepository loansRepository;
+    private final StreamBridge streamBridge;
 
     /**
      * @param mobileNumber - Mobile Number of the Customer
@@ -90,5 +97,36 @@ public class LoansServiceImpl implements ILoansService {
         return true;
     }
 
+    @Override
+    @Transactional
+    public boolean updateMobileNumber(MobileNumberUpdateDto mobileNumberUpdateDto) {
+        boolean result = false;
+        try{
+            String currentMobileNumber = mobileNumberUpdateDto.getCurrentMobileNumber();
+            Loans loans = loansRepository.findByMobileNumberAndActiveSw(currentMobileNumber, true).orElseThrow(
+                    () -> new ResourceNotFoundException("Loan", "mobileNumber", currentMobileNumber)
+            );
+            loans.setMobileNumber(mobileNumberUpdateDto.getNewMobileNumber());
+            loansRepository.save(loans);
+            updateMobileNumberStatus(mobileNumberUpdateDto);
+        } catch (Exception exception){
+            log.error("Error occurred during updating mobile number", exception);
+            TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+            rollbackCardMobileNumber(mobileNumberUpdateDto);
+        }
+        return result;
+    }
+
+    private void updateMobileNumberStatus(MobileNumberUpdateDto mobileNumberUpdateDto){
+        log.info("Sending updateMobileNumberStatus request for the details: {}", mobileNumberUpdateDto);
+        boolean result = streamBridge.send("updateMobileNumberStatus-out-0",mobileNumberUpdateDto);
+        log.info("Is the updateMobileNumberStatus request successfully triggered? : {}", result);
+    }
+
+    private void rollbackCardMobileNumber(MobileNumberUpdateDto mobileNumberUpdateDto){
+        log.info("Sending rollbackCardMobileNumber request for the details: {}", mobileNumberUpdateDto);
+        boolean result = streamBridge.send("rollbackCardMobileNumber-out-0",mobileNumberUpdateDto);
+        log.info("Is the rollbackCardMobileNumber request successfully triggered? : {}", result);
+    }
 
 }
