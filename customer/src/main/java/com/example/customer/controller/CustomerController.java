@@ -1,5 +1,6 @@
 package com.example.customer.controller;
 
+import com.example.common.dto.MobileNumberUpdateDto;
 import com.example.customer.constants.CustomerConstants;
 import com.example.customer.dto.CustomerDto;
 import com.example.customer.dto.ResponseDto;
@@ -73,6 +74,14 @@ public class CustomerController {
                     .body(new ResponseDto(CustomerConstants.STATUS_500,
                             CustomerConstants.MESSAGE_500_DELETE));
         }
+    }
+
+    @PatchMapping("/mobile-number")
+    public ResponseEntity<ResponseDto> updateMobileNumber(@Valid @RequestBody MobileNumberUpdateDto mobileNumberUpdateDto){
+        iCustomerService.updateMobileNumber(mobileNumberUpdateDto);
+        return ResponseEntity.status(HttpStatus.OK).body(
+                new ResponseDto(CustomerConstants.STATUS_200, CustomerConstants.MESSAGE_200)
+        );
     }
 
 }
