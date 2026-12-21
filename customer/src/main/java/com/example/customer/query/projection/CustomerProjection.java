@@ -1,5 +1,7 @@
 package com.example.customer.query.projection;
 
+import com.example.common.event.CusMobNumRollbackedEvent;
+import com.example.common.event.CusMobNumUpdatedEvent;
 import com.example.customer.command.event.CustomerCreatedEvent;
 import com.example.customer.command.event.CustomerDeletedEvent;
 import com.example.customer.command.event.CustomerUpdatedEvent;
@@ -34,5 +36,15 @@ public class CustomerProjection {
     @EventHandler
     public void on(CustomerDeletedEvent customerDeletedEvent){
         iCustomerService.deleteCustomer(customerDeletedEvent.getCustomerId());
+    }
+
+    @EventHandler
+    public void on(CusMobNumUpdatedEvent cusMobNumUpdatedEvent){
+        iCustomerService.updateMobileNumber(cusMobNumUpdatedEvent.getMobileNumber(), cusMobNumUpdatedEvent.getNewMobileNumber());
+    }
+
+    @EventHandler
+    public void on(CusMobNumRollbackedEvent cusMobNumRollbackedEvent){
+        iCustomerService.updateMobileNumber(cusMobNumRollbackedEvent.getNewMobileNumber(), cusMobNumRollbackedEvent.getMobileNumber());
     }
 }

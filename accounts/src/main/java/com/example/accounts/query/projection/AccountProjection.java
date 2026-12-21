@@ -5,6 +5,8 @@ import com.example.accounts.command.event.AccountDeletedEvent;
 import com.example.accounts.command.event.AccountUpdatedEvent;
 import com.example.accounts.entity.Accounts;
 import com.example.accounts.service.IAccountsService;
+import com.example.common.event.AccntMobNumRollbackedEvent;
+import com.example.common.event.AccntMobileNumUpdatedEvent;
 import lombok.RequiredArgsConstructor;
 import org.axonframework.config.ProcessingGroup;
 import org.axonframework.eventhandling.EventHandler;
@@ -33,6 +35,16 @@ public class AccountProjection {
     @EventHandler
     public void on(AccountDeletedEvent event) {
         iAccountsService.deleteAccount(event.getAccountNumber());
+    }
+
+    @EventHandler
+    public void on(AccntMobileNumUpdatedEvent accntMobileNumUpdatedEvent) {
+        iAccountsService.updateMobileNumber(accntMobileNumUpdatedEvent.getMobileNumber(), accntMobileNumUpdatedEvent.getNewMobileNumber());
+    }
+
+    @EventHandler
+    public void on(AccntMobNumRollbackedEvent accntMobNumRollbackedEvent) {
+        iAccountsService.updateMobileNumber(accntMobNumRollbackedEvent.getNewMobileNumber(), accntMobNumRollbackedEvent.getMobileNumber());
     }
 
 }

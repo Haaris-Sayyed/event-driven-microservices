@@ -1,5 +1,6 @@
 package com.example.loans.query.projection;
 
+import com.example.common.event.LoanMobileNumUpdatedEvent;
 import com.example.loans.command.event.LoanCreatedEvent;
 import com.example.loans.command.event.LoanDeletedEvent;
 import com.example.loans.command.event.LoanUpdatedEvent;
@@ -33,6 +34,11 @@ public class LoanProjection {
     @EventHandler
     public void on(LoanDeletedEvent event) {
         iLoansService.deleteLoan(event.getLoanNumber());
+    }
+
+    @EventHandler
+    public void on(LoanMobileNumUpdatedEvent event) {
+        iLoansService.updateMobileNumber(event.getMobileNumber(), event.getNewMobileNumber());
     }
 
 }
