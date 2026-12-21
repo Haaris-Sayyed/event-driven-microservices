@@ -1,5 +1,9 @@
 package com.example.customer.command.aggregate;
 
+import com.example.common.command.RollbackCusMobNumCommand;
+import com.example.common.command.UpdateCusMobNumCommand;
+import com.example.common.event.CusMobNumRollbackedEvent;
+import com.example.common.event.CusMobNumUpdatedEvent;
 import com.example.customer.command.CreateCustomerCommand;
 import com.example.customer.command.DeleteCustomerCommand;
 import com.example.customer.command.UpdateCustomerCommand;
@@ -15,9 +19,6 @@ import org.axonframework.modelling.command.AggregateLifecycle;
 import org.axonframework.spring.stereotype.Aggregate;
 import org.springframework.beans.BeanUtils;
 
-import java.util.List;
-import java.util.Optional;
-
 @Aggregate
 public class CustomerAggregate {
 
@@ -27,6 +28,7 @@ public class CustomerAggregate {
     private String email;
     private String mobileNumber;
     private boolean activeSw;
+    private String errorMsg;
 
     public CustomerAggregate() {
     }
@@ -86,4 +88,30 @@ public class CustomerAggregate {
     public void on(CustomerDeletedEvent customerDeletedEvent){
         this.activeSw = customerDeletedEvent.isActiveSw();
     }
+
+    @CommandHandler
+    public void handle(UpdateCusMobNumCommand updateCusMobNumCommand){
+        CusMobNumUpdatedEvent cusMobNumUpdatedEvent = new CusMobNumUpdatedEvent();
+        BeanUtils.copyProperties(updateCusMobNumCommand, cusMobNumUpdatedEvent);
+        AggregateLifecycle.apply(cusMobNumUpdatedEvent);
+    }
+
+    @EventSourcingHandler
+    public void on(CusMobNumUpdatedEvent cusMobNumUpdatedEvent){
+        this.mobileNumber = cusMobNumUpdatedEvent.getNewMobileNumber();
+    }
+
+    @CommandHandler
+    public void handle(RollbackCusMobNumCommand rollbackCusMobNumCommand){
+        CusMobNumRollbackedEvent cusMobNumRollbackedEvent = new CusMobNumRollbackedEvent();
+        BeanUtils.copyProperties(rollbackCusMobNumCommand, cusMobNumRollbackedEvent);
+        AggregateLifecycle.apply(cusMobNumRollbackedEvent);
+    }
+
+    @EventSourcingHandler
+    public void on(CusMobNumRollbackedEvent cusMobNumRollbackedEvent){
+        this.mobileNumber = cusMobNumRollbackedEvent.getNewMobileNumber();
+        this.errorMsg = cusMobNumRollbackedEvent.getErrorMsg();
+    }
+
 }

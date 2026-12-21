@@ -1,5 +1,7 @@
 package com.example.loans.command.aggregate;
 
+import com.example.common.command.UpdateLoanMobileNumCommand;
+import com.example.common.event.LoanMobileNumUpdatedEvent;
 import com.example.loans.command.CreateLoanCommand;
 import com.example.loans.command.DeleteLoanCommand;
 import com.example.loans.command.UpdateLoanCommand;
@@ -77,6 +79,18 @@ public class LoanAggregate {
     @EventSourcingHandler
     public void on(LoanDeletedEvent loanDeletedEvent) {
         this.activeSw = loanDeletedEvent.isActiveSw();
+    }
+
+    @CommandHandler
+    public void handle(UpdateLoanMobileNumCommand updateLoanMobileNumCommand) {
+        LoanMobileNumUpdatedEvent loanMobileNumUpdatedEvent = new LoanMobileNumUpdatedEvent();
+        BeanUtils.copyProperties(updateLoanMobileNumCommand, loanMobileNumUpdatedEvent);
+        AggregateLifecycle.apply(loanMobileNumUpdatedEvent);
+    }
+
+    @EventSourcingHandler
+    public void on(LoanMobileNumUpdatedEvent loanMobileNumUpdatedEvent) {
+        this.mobileNumber = loanMobileNumUpdatedEvent.getNewMobileNumber();
     }
 
 }
