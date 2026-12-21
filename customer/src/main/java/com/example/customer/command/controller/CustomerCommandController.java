@@ -1,15 +1,25 @@
 package com.example.customer.command.controller;
 
+import com.example.common.command.UpdateCusMobNumCommand;
+import com.example.common.dto.MobileNumberUpdateDto;
 import com.example.customer.command.CreateCustomerCommand;
 import com.example.customer.command.DeleteCustomerCommand;
 import com.example.customer.command.UpdateCustomerCommand;
 import com.example.customer.constants.CustomerConstants;
 import com.example.customer.dto.CustomerDto;
 import com.example.customer.dto.ResponseDto;
+import com.example.customer.query.FindCustomerQuery;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Pattern;
 import lombok.RequiredArgsConstructor;
+import org.axonframework.commandhandling.CommandCallback;
+import org.axonframework.commandhandling.CommandMessage;
+import org.axonframework.commandhandling.CommandResultMessage;
 import org.axonframework.commandhandling.gateway.CommandGateway;
+import org.axonframework.messaging.responsetypes.ResponseTypes;
+import org.axonframework.queryhandling.QueryGateway;
+import org.axonframework.queryhandling.SubscriptionQueryResult;
+import org.checkerframework.checker.nullness.qual.NonNull;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -25,6 +35,7 @@ import java.util.UUID;
 public class CustomerCommandController {
 
     private final CommandGateway commandGateway;
+    private final QueryGateway queryGateway;
 
     @PostMapping("/create")
     public ResponseEntity<ResponseDto> createCustomer(@Valid @RequestBody CustomerDto customerDto) {
@@ -68,5 +79,35 @@ public class CustomerCommandController {
         return ResponseEntity
                 .status(HttpStatus.OK)
                 .body(new ResponseDto(CustomerConstants.STATUS_200, CustomerConstants.MESSAGE_200));
+    }
+
+    @PatchMapping("/mobile-number")
+    public ResponseEntity<ResponseDto> updateMobileNumber(@Valid @RequestBody MobileNumberUpdateDto mobileNumberUpdateDto){
+        UpdateCusMobNumCommand updateCusMobNumCommand = UpdateCusMobNumCommand.builder()
+                .customerId(mobileNumberUpdateDto.getCustomerId())
+                .accountNumber(mobileNumberUpdateDto.getAccountNumber())
+                .cardNumber(mobileNumberUpdateDto.getCardNumber())
+                .loanNumber(mobileNumberUpdateDto.getLoanNumber())
+                .mobileNumber(mobileNumberUpdateDto.getCurrentMobileNumber())
+                .newMobileNumber(mobileNumberUpdateDto.getNewMobileNumber())
+                .build();
+
+        try (SubscriptionQueryResult<ResponseDto, ResponseDto> queryResult = queryGateway.subscriptionQuery(new FindCustomerQuery(mobileNumberUpdateDto.getNewMobileNumber()), ResponseTypes.instanceOf(ResponseDto.class),
+                ResponseTypes.instanceOf(ResponseDto.class))) {
+            commandGateway.send(updateCusMobNumCommand, new CommandCallback<>(){
+                @Override
+                public void onResult(@NonNull CommandMessage<? extends UpdateCusMobNumCommand> commandMessage,
+                                     @NonNull CommandResultMessage<?> commandResultMessage) {
+                    if(commandResultMessage.isExceptional()){
+                        ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                                .body(new ResponseDto(HttpStatus.INTERNAL_SERVER_ERROR.name(),
+                                        commandResultMessage.exceptionResult().getMessage()));
+                    }
+                }
+            });
+            return ResponseEntity
+                    .status(HttpStatus.OK)
+                    .body(queryResult.updates().blockFirst());
+        }
     }
 }
